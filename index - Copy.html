@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phonics Sound Wall - 互动发音板</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card-bg: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --vowel-color: #ef4444;
+      --consonant-color: #2563eb;
+      --radius: 14px;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #e5e7eb;
+      color: #374151;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active.vowel-tab {
+      background: var(--vowel-color);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.3);
+    }
+
+    .tab-btn.active.consonant-tab {
+      background: var(--consonant-color);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 18px 0 12px;
+      padding-left: 10px;
+      border-left: 4px solid #9ca3af;
+    }
+
+    .vowel-border { border-color: var(--vowel-color); }
+    .consonant-border { border-color: var(--consonant-color); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      border: 2px solid transparent;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .card.vowel-card:hover { border-color: var(--vowel-color); }
+    .card.consonant-card:hover { border-color: var(--consonant-color); }
+
+    .card .symbol {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .card.vowel-card .symbol { color: var(--vowel-color); }
+    .card.consonant-card .symbol { color: var(--consonant-color); }
+
+    .card .label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .card .badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 11px;
+      background: #f3f4f6;
+      color: #4b5563;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* 弹窗播放器 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.72);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      width: 100%;
+      max-width: 760px;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      animation: popIn 0.18s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      border: none;
+      background: #f3f4f6;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      color: #374151;
+    }
+
+    .close-btn:hover {
+      background: #e5e7eb;
+    }
+
+    .video-wrap {
+      background: #000;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .modal-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #f9fafb;
+    }
+
+    .mode-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: #374151;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+
+    .error-tip {
+      color: #b91c1c;
+      font-size: 13px;
+      display: none;
+      padding: 8px 20px 14px;
+      background: #fef2f2;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Phonics Sound Wall</h1>
+      <p>点击任意卡片即可自动播放对应视频（支持切换讲解 / 口型特写）</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn vowel-tab active" onclick="switchTab('vowel', this)">Vowel 元音</button>
+      <button class="tab-btn consonant-tab" onclick="switchTab('consonant', this)">Consonant 辅音</button>
+    </div>
+
+    <!-- 元音面板 -->
+    <div id="panel-vowel" class="panel active">
+      <div class="section-title vowel-border">Short Vowels 短元音</div>
+      <div class="grid" id="vowel-short"></div>
+
+      <div class="section-title vowel-border">Long Vowels 长元音</div>
+      <div class="grid" id="vowel-long"></div>
+
+      <div class="section-title vowel-border">R-Controlled / Diphthongs / Other 其他元音</div>
+      <div class="grid" id="vowel-other"></div>
+
+      <div class="section-title vowel-border">Intro & Stories 引导动画</div>
+      <div class="grid" id="vowel-intro"></div>
+    </div>
+
+    <!-- 辅音面板 -->
+    <div id="panel-consonant" class="panel">
+      <div class="section-title consonant-border">Consonants 辅音字母与组合</div>
+      <div class="grid" id="consonant-main"></div>
+
+      <div class="section-title consonant-border">Intro & Groups 引导与分类动画</div>
+      <div class="grid" id="consonant-intro"></div>
+    </div>
+  </div>
+
+  <!-- 视频播放弹窗 -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="handleBackdropClick(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle"></div>
+        <button class="close-btn" onclick="closeModal()" aria-label="关闭">&times;</button>
+      </div>
+      <div class="video-wrap">
+        <video id="player" controls playsinline></video>
+      </div>
+      <div class="modal-controls">
+        <div class="mode-btns" id="modeBtns">
+          <button class="mode-btn active" id="btnMain" onclick="playMode('main')">讲解视频</button>
+          <button class="mode-btn" id="btnMouth" onclick="playMode('mouth')">口型特写 (Mouth)</button>
+        </div>
+        <div style="font-size:12px; color:#6b7280;" id="filePathText"></div>
+      </div>
+      <div class="error-tip" id="errorTip">
+        找不到视频文件！请检查 <code>index.html</code> 是否与 <code>Vowel</code> 和 <code>consanent</code> 文件夹在同一目录下，以及文件名是否完全一致。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 数据严格对应你截图中的文件夹名称：Vowel/ 和 consanent/
+    const vowelData = {
+      short: [
+        { symbol: "ă", label: "short a", main: "Vowel/short_a.mp4", mouth: "Vowel/vowel_a_short_mouth.mp4" },
+        { symbol: "ĕ", label: "short e", main: "Vowel/short_e.mp4", mouth: "Vowel/vowel_e_short_mouth.mp4" },
+        { symbol: "ĭ", label: "short i", main: "Vowel/short_i.mp4", mouth: "Vowel/vowel_i_short_mouth.mp4" },
+        { symbol: "ŏ", label: "short o", main: "Vowel/short_o.mp4", mouth: "Vowel/vowel_o_short_mouth.mp4" },
+        { symbol: "ŭ", label: "short u", main: "Vowel/short_u.mp4", mouth: "Vowel/vowel_u_short_mouth.mp4" },
+        { symbol: "oo", label: "short oo", main: "Vowel/short_oo.mp4", mouth: "Vowel/svs_oo_look_mouth.mp4" }
+      ],
+      long: [
+        { symbol: "ā", label: "long a", main: "Vowel/long_a.mp4", mouth: "Vowel/vowel_a_long_mouth.mp4" },
+        { symbol: "ē", label: "long e", main: "Vowel/long_e.mp4", mouth: "Vowel/vowel_e_long_mouth.mp4" },
+        { symbol: "ī", label: "long i", main: "Vowel/long_i.mp4", mouth: "Vowel/vowel_i_long_mouth.mp4" },
+        { symbol: "ō", label: "long o", main: "Vowel/long_o.mp4", mouth: "Vowel/vowel_o_long_mouth.mp4" },
+        { symbol: "ū", label: "long u", main: "Vowel/long_u.mp4", mouth: "Vowel/vowel_u_long_mouth.mp4" },
+        { symbol: "yū", label: "long yu", main: "Vowel/long_yu.mp4", mouth: "Vowel/vowel_y_u_long_mouth.mp4" }
+      ],
+      other: [
+        { symbol: "ar", label: "ar", main: "Vowel/ar.mp4", mouth: "Vowel/ar_mouth.mp4" },
+        { symbol: "aw", label: "aw / au", main: "Vowel/aw.mp4", mouth: "Vowel/svs_au_mouth.mp4" },
+        { symbol: "er", label: "er", main: "Vowel/er.mp4", mouth: "Vowel/er_mouth.mp4" },
+        { symbol: "oi", label: "oi", main: "Vowel/oi.mp4", mouth: "Vowel/oi_mouth.mp4" },
+        { symbol: "or", label: "or", main: "Vowel/or.mp4", mouth: "Vowel/or_mouth.mp4" },
+        { symbol: "ou", label: "ou / ow", main: "Vowel/ou.mp4", mouth: "Vowel/ou_ow_mouth.mp4" },
+        { symbol: "ə", label: "schwa", main: "Vowel/schwa.mp4", mouth: null }
+      ],
+      intro: [
+        { symbol: "VV", label: "vv intro", main: "Vowel/vv_intro.mp4", mouth: null },
+        { symbol: "○", label: "circle path", main: "Vowel/circle_path.mp4", mouth: null },
+        { symbol: "🌿", label: "corner garden", main: "Vowel/corner_garden.mp4", mouth: null },
+        { symbol: "😊", label: "smile slope", main: "Vowel/smile_slope.mp4", mouth: null },
+        { symbol: "🎢", label: "sound swing", main: "Vowel/sound_swing.mp4", mouth: null }
+      ]
+    };
+
+    const consonantData = {
+      main: [
+        { symbol: "b", label: "b", main: "consanent/b.mp4", mouth: "consanent/b_mouth.mp4" },
+        { symbol: "ch", label: "ch", main: "consanent/ch.mp4", mouth: "consanent/ch_mouth.mp4" },
+        { symbol: "d", label: "d", main: "consanent/d.mp4", mouth: "consanent/d_mouth.mp4" },
+        { symbol: "f", label: "f", main: "consanent/f.mp4", mouth: "consanent/f_mouth.mp4" },
+        { symbol: "g", label: "g", main: "consanent/g.mp4", mouth: "consanent/g_mouth.mp4" },
+        { symbol: "h", label: "h", main: "consanent/h.mp4", mouth: "consanent/h_mouth.mp4" },
+        { symbol: "j", label: "j", main: "consanent/j.mp4", mouth: "consanent/j_mouth.mp4" },
+        { symbol: "k", label: "k", main: "consanent/k.mp4", mouth: "consanent/k_mouth.mp4" },
+        { symbol: "l", label: "l", main: "consanent/l.mp4", mouth: "consanent/l_mouth.mp4" },
+        { symbol: "m", label: "m", main: "consanent/m.mp4", mouth: "consanent/m_mouth.mp4" },
+        { symbol: "n", label: "n", main: "consanent/n.mp4", mouth: "consanent/n_mouth.mp4" },
+        { symbol: "ng", label: "ng", main: "consanent/ng.mp4", mouth: "consanent/ng_mouth.mp4" },
+        { symbol: "p", label: "p", main: "consanent/p.mp4", mouth: "consanent/p_mouth.mp4" },
+        { symbol: "r", label: "r", main: "consanent/r.mp4", mouth: "consanent/r_mouth.mp4" },
+        { symbol: "s", label: "s", main: "consanent/s.mp4", mouth: "consanent/s_mouth.mp4" },
+        { symbol: "sh", label: "sh", main: "consanent/sh.mp4", mouth: "consanent/sh_mouth.mp4" },
+        { symbol: "t", label: "t", main: "consanent/t.mp4", mouth: "consanent/t_mouth.mp4" },
+        { symbol: "th", label: "voiced th", main: "consanent/voiced_th.mp4", mouth: "consanent/th_voiced_mouth.mp4" },
+        { symbol: "th", label: "voiceless th", main: "consanent/voiceless_th.mp4", mouth: "consanent/th_voiceless_mouth.mp4" },
+        { symbol: "v", label: "v", main: "consanent/v.mp4", mouth: "consanent/v_mouth.mp4" },
+        { symbol: "w", label: "w", main: "consanent/w.mp4", mouth: "consanent/w_mouth.mp4" },
+        { symbol: "wh", label: "wh", main: "consanent/wh.mp4", mouth: "consanent/wh_mouth.mp4" },
+        { symbol: "y", label: "y", main: "consanent/y.mp4", mouth: "consanent/y_mouth.mp4" },
+        { symbol: "z", label: "z", main: "consanent/z.mp4", mouth: "consanent/z_mouth.mp4" },
+        { symbol: "zh", label: "zh", main: "consanent/zh.mp4", mouth: "consanent/zh_mouth.mp4" }
+      ],
+      intro: [
+        { symbol: "CC", label: "cc intro", main: "consanent/cc_intro.mp4", mouth: null },
+        { symbol: "⏸", label: "stops", main: "consanent/stops.mp4", mouth: null },
+        { symbol: "👃", label: "nasals", main: "consanent/nasals.mp4", mouth: null },
+        { symbol: "💧", label: "liquids", main: "consanent/liquids.mp4", mouth: null },
+        { symbol: "🌬", label: "glides", main: "consanent/glides.mp4", mouth: null },
+        { symbol: "💨", label: "windy sounds", main: "consanent/windy-sounds.mp4", mouth: null },
+        { symbol: "🛑", label: "windy stops", main: "consanent/windy-stops.mp4", mouth: null }
+      ]
+    };
+
+    function renderGrid(containerId, items, cardClass) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = `card ${cardClass}`;
+        div.innerHTML = `
+          <div class="symbol">${item.symbol}</div>
+          <div class="label">${item.label}</div>
+          ${item.mouth ? '<div class="badge">含口型</div>' : ''}
+        `;
+        div.onclick = () => openModal(item);
+        container.appendChild(div);
+      });
+    }
+
+    renderGrid("vowel-short", vowelData.short, "vowel-card");
+    renderGrid("vowel-long", vowelData.long, "vowel-card");
+    renderGrid("vowel-other", vowelData.other, "vowel-card");
+    renderGrid("vowel-intro", vowelData.intro, "vowel-card");
+    renderGrid("consonant-main", consonantData.main, "consonant-card");
+    renderGrid("consonant-intro", consonantData.intro, "consonant-card");
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(`panel-${tab}`).classList.add("active");
+    }
+
+    let currentItem = null;
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const player = document.getElementById("player");
+    const btnMain = document.getElementById("btnMain");
+    const btnMouth = document.getElementById("btnMouth");
+    const filePathText = document.getElementById("filePathText");
+    const errorTip = document.getElementById("errorTip");
+
+    player.addEventListener("error", () => {
+      errorTip.style.display = "block";
+    });
+
+    function openModal(item) {
+      currentItem = item;
+      modalTitle.textContent = `${item.symbol} — ${item.label}`;
+      btnMouth.style.display = item.mouth ? "inline-block" : "none";
+      modalBackdrop.classList.add("open");
+      playMode("main");
+    }
+
+    function playMode(mode) {
+      if (!currentItem) return;
+      errorTip.style.display = "none";
+      const src = mode === "mouth" ? currentItem.mouth : currentItem.main;
+      btnMain.classList.toggle("active", mode === "main");
+      btnMouth.classList.toggle("active", mode === "mouth");
+      filePathText.textContent = src;
+      player.src = src;
+      player.currentTime = 0;
+      player.play().catch(() => {});
+    }
+
+    function closeModal() {
+      player.pause();
+      player.src = "";
+      modalBackdrop.classList.remove("open");
+      errorTip.style.display = "none";
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target === modalBackdrop) closeModal();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+  </script>
+</body>
+</html>

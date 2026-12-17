@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phonics Sound Wall</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+      background: #f4f6fb;
+      color: #1f2937;
+      padding: 24px 16px 60px;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    h1 { text-align: center; font-size: 28px; margin-bottom: 6px; }
+    .sub { text-align: center; color: #6b7280; font-size: 14px; margin-bottom: 18px; }
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+    .tab-btn {
+      border: none; padding: 10px 24px; border-radius: 999px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      background: #e5e7eb; color: #374151;
+    }
+    .tab-btn.active.v { background: #ef4444; color: #fff; }
+    .tab-btn.active.c { background: #2563eb; color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .sec-title {
+      font-size: 17px; font-weight: 700; margin: 20px 0 12px;
+      padding-left: 10px; border-left: 4px solid #ef4444;
+    }
+    .panel-c .sec-title { border-left-color: #2563eb; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #fff; border-radius: 12px; padding: 14px 10px;
+      text-align: center; cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.07);
+      border: 2px solid transparent;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #ef4444; }
+    .panel-c .card:hover { border-color: #2563eb; }
+    .sym { font-size: 17px; font-weight: 800; color: #ef4444; margin-bottom: 6px; line-height: 1.3; }
+    .panel-c .sym { color: #2563eb; }
+    .lbl { font-size: 13px; color: #6b7280; font-weight: 600; }
+    .tag { display: inline-block; margin-top: 6px; font-size: 11px; background: #f3f4f6; padding: 2px 8px; border-radius: 999px; color: #4b5563; }
+
+    /* 弹窗 */
+    .mask {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.72); z-index: 9999;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .mask.show { display: flex; }
+    .box {
+      background: #fff; width: 100%; max-width: 760px;
+      border-radius: 16px; overflow: hidden;
+    }
+    .box-top {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 18px; border-bottom: 1px solid #e5e7eb; font-weight: 700;
+    }
+    .x-btn {
+      border: none; background: #f3f4f6; width: 32px; height: 32px;
+      border-radius: 50%; font-size: 20px; cursor: pointer;
+    }
+    video { width: 100%; max-height: 65vh; background: #000; display: block; }
+    .box-bot {
+      padding: 12px 18px; background: #f9fafb;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .m-btn {
+      border: 1px solid #d1d5db; background: #fff; padding: 6px 14px;
+      border-radius: 999px; cursor: pointer; font-weight: 600;
+    }
+    .m-btn.on { background: #111827; color: #fff; border-color: #111827; }
+    .err { display: none; padding: 10px 18px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Phonics Sound Wall</h1>
+    <p class="sub" id="statusSub">点击卡片播放视频（支持切换讲解 / 口型）</p>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn v active" id="tabV">Vowel 元音</button>
+      <button type="button" class="tab-btn c" id="tabC">Consonant 辅音</button>
+    </div>
+
+    <div id="panelV" class="panel active">
+      <div class="sec-title">Short Vowels 短元音</div>
+      <div class="grid" id="gVShort"></div>
+      <div class="sec-title">Long Vowels 长元音</div>
+      <div class="grid" id="gVLong"></div>
+      <div class="sec-title">Other Vowels 其他元音</div>
+      <div class="grid" id="gVOther"></div>
+      <div class="sec-title">Intro &amp; Stories 引导动画</div>
+      <div class="grid" id="gVIntro"></div>
+    </div>
+
+    <div id="panelC" class="panel panel-c">
+      <div class="sec-title">Consonants 辅音</div>
+      <div class="grid" id="gCMain"></div>
+      <div class="sec-title">Intro &amp; Groups 引导动画</div>
+      <div class="grid" id="gCIntro"></div>
+    </div>
+  </div>
+
+  <div class="mask" id="mask">
+    <div class="box">
+      <div class="box-top">
+        <span id="mTitle"></span>
+        <button type="button" class="x-btn" id="xBtn">&times;</button>
+      </div>
+      <video id="vid" controls playsinline></video>
+      <div class="box-bot">
+        <div>
+          <button type="button" class="m-btn on" id="bMain">讲解视频</button>
+          <button type="button" class="m-btn" id="bMouth">口型特写</button>
+        </div>
+        <span id="fPath" style="font-size:12px;color:#6b7280;"></span>
+      </div>
+      <div class="err" id="errBox">未找到视频文件，请确认 index.html 与 Vowel、consanent 文件夹在同一目录，且文件名一致。</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const V = {
+        short: [
+          { sym: "ă / æ", lbl: "short a (cat)", main: "Vowel/short_a.mp4", mouth: "Vowel/vowel_a_short_mouth.mp4" },
+          { sym: "ĕ / ɛ", lbl: "short e (bed)", main: "Vowel/short_e.mp4", mouth: "Vowel/vowel_e_short_mouth.mp4" },
+          { sym: "ĭ / ɪ", lbl: "short i (sit)", main: "Vowel/short_i.mp4", mouth: "Vowel/vowel_i_short_mouth.mp4" },
+          { sym: "ŏ / ɑ / ɒ", lbl: "short o (hot / pot)", main: "Vowel/short_o.mp4", mouth: "Vowel/vowel_o_short_mouth.mp4" },
+          { sym: "ŭ / ʌ", lbl: "short u (cup)", main: "Vowel/short_u.mp4", mouth: "Vowel/vowel_u_short_mouth.mp4" },
+          { sym: "oo / ʊ", lbl: "short oo (book / look)", main: "Vowel/short_oo.mp4", mouth: "Vowel/svs_oo_look_mouth.mp4" }
+        ],
+        long: [
+          { sym: "ā / eɪ", lbl: "long a (cake)", main: "Vowel/long_a.mp4", mouth: "Vowel/vowel_a_long_mouth.mp4" },
+          { sym: "ē / iː / i", lbl: "long e (see)", main: "Vowel/long_e.mp4", mouth: "Vowel/vowel_e_long_mouth.mp4" },
+          { sym: "ī / aɪ", lbl: "long i (bike)", main: "Vowel/long_i.mp4", mouth: "Vowel/vowel_i_long_mouth.mp4" },
+          { sym: "ō / oʊ / əʊ", lbl: "long o (go)", main: "Vowel/long_o.mp4", mouth: "Vowel/vowel_o_long_mouth.mp4" },
+          { sym: "oo / ū / uː", lbl: "long oo / u (moon)", main: "Vowel/long_u.mp4", mouth: "Vowel/vowel_u_long_mouth.mp4" },
+          { sym: "yū / juː / ju", lbl: "long yu (use)", main: "Vowel/long_yu.mp4", mouth: "Vowel/vowel_y_u_long_mouth.mp4" }
+        ],
+        other: [
+          { sym: "ar / ɑːr / ɑː", lbl: "ar (car)", main: "Vowel/ar.mp4", mouth: "Vowel/ar_mouth.mp4" },
+          { sym: "aw / au / ɔː", lbl: "aw / au (saw)", main: "Vowel/aw.mp4", mouth: "Vowel/svs_au_mouth.mp4" },
+          { sym: "er / ir / ur / ɜːr", lbl: "er (her / bird)", main: "Vowel/er.mp4", mouth: "Vowel/er_mouth.mp4" },
+          { sym: "oi / oy / ɔɪ", lbl: "oi / oy (coin)", main: "Vowel/oi.mp4", mouth: "Vowel/oi_mouth.mp4" },
+          { sym: "or / ɔːr / ɔː", lbl: "or (fork)", main: "Vowel/or.mp4", mouth: "Vowel/or_mouth.mp4" },
+          { sym: "ou / ow / aʊ", lbl: "ou / ow (out)", main: "Vowel/ou.mp4", mouth: "Vowel/ou_ow_mouth.mp4" },
+          { sym: "ə", lbl: "schwa (about)", main: "Vowel/schwa.mp4", mouth: null }
+        ],
+        intro: [
+          { sym: "VV", lbl: "vv intro", main: "Vowel/vv_intro.mp4", mouth: null },
+          { sym: "○", lbl: "circle path", main: "Vowel/circle_path.mp4", mouth: null },
+          { sym: "🌿", lbl: "corner garden", main: "Vowel/corner_garden.mp4", mouth: null },
+          { sym: "😊", lbl: "smile slope", main: "Vowel/smile_slope.mp4", mouth: null },
+          { sym: "🎢", lbl: "sound swing", main: "Vowel/sound_swing.mp4", mouth: null }
+        ]
+      };
+
+      const C = {
+        main: [
+          { sym: "b", lbl: "b (ball)", main: "consanent/b.mp4", mouth: "consanent/b_mouth.mp4" },
+          { sym: "ch / tch / tʃ", lbl: "ch (chip)", main: "consanent/ch.mp4", mouth: "consanent/ch_mouth.mp4" },
+          { sym: "d", lbl: "d (dog)", main: "consanent/d.mp4", mouth: "consanent/d_mouth.mp4" },
+          { sym: "f / ph", lbl: "f / ph (fish)", main: "consanent/f.mp4", mouth: "consanent/f_mouth.mp4" },
+          { sym: "g / ɡ", lbl: "g (go)", main: "consanent/g.mp4", mouth: "consanent/g_mouth.mp4" },
+          { sym: "h", lbl: "h (hat)", main: "consanent/h.mp4", mouth: "consanent/h_mouth.mp4" },
+          { sym: "j / dge / dʒ", lbl: "j / dge (jump)", main: "consanent/j.mp4", mouth: "consanent/j_mouth.mp4" },
+          { sym: "k / c / ck", lbl: "k / c / ck (kite)", main: "consanent/k.mp4", mouth: "consanent/k_mouth.mp4" },
+          { sym: "l", lbl: "l (lion)", main: "consanent/l.mp4", mouth: "consanent/l_mouth.mp4" },
+          { sym: "m", lbl: "m (map)", main: "consanent/m.mp4", mouth: "consanent/m_mouth.mp4" },
+          { sym: "n / kn", lbl: "n / kn (sun)", main: "consanent/n.mp4", mouth: "consanent/n_mouth.mp4" },
+          { sym: "ng / ŋ", lbl: "ng (ring)", main: "consanent/ng.mp4", mouth: "consanent/ng_mouth.mp4" },
+          { sym: "p", lbl: "p (pen)", main: "consanent/p.mp4", mouth: "consanent/p_mouth.mp4" },
+          { sym: "r / wr", lbl: "r / wr (red)", main: "consanent/r.mp4", mouth: "consanent/r_mouth.mp4" },
+          { sym: "s / c", lbl: "s / c (sun)", main: "consanent/s.mp4", mouth: "consanent/s_mouth.mp4" },
+          { sym: "sh / ʃ", lbl: "sh (ship)", main: "consanent/sh.mp4", mouth: "consanent/sh_mouth.mp4" },
+          { sym: "t", lbl: "t (top)", main: "consanent/t.mp4", mouth: "consanent/t_mouth.mp4" },
+          { sym: "th / ð", lbl: "voiced th (this)", main: "consanent/voiced_th.mp4", mouth: "consanent/th_voiced_mouth.mp4" },
+          { sym: "th / θ", lbl: "voiceless th (three)", main: "consanent/voiceless_th.mp4", mouth: "consanent/th_voiceless_mouth.mp4" },
+          { sym: "v", lbl: "v (van)", main: "consanent/v.mp4", mouth: "consanent/v_mouth.mp4" },
+          { sym: "w", lbl: "w (water)", main: "consanent/w.mp4", mouth: "consanent/w_mouth.mp4" },
+          { sym: "wh / hw", lbl: "wh (whale)", main: "consanent/wh.mp4", mouth: "consanent/wh_mouth.mp4" },
+          { sym: "y / j", lbl: "y (yes)", main: "consanent/y.mp4", mouth: "consanent/y_mouth.mp4" },
+          { sym: "z", lbl: "z (zebra)", main: "consanent/z.mp4", mouth: "consanent/z_mouth.mp4" },
+          { sym: "zh / ʒ", lbl: "zh (measure)", main: "consanent/zh.mp4", mouth: "consanent/zh_mouth.mp4" }
+        ],
+        intro: [
+          { sym: "CC", lbl: "cc intro", main: "consanent/cc_intro.mp4", mouth: null },
+          { sym: "⏸", lbl: "stops", main: "consanent/stops.mp4", mouth: null },
+          { sym: "👃", lbl: "nasals", main: "consanent/nasals.mp4", mouth: null },
+          { sym: "💧", lbl: "liquids", main: "consanent/liquids.mp4", mouth: null },
+          { sym: "🌬", lbl: "glides", main: "consanent/glides.mp4", mouth: null },
+          { sym: "💨", lbl: "windy sounds", main: "consanent/windy-sounds.mp4", mouth: null },
+          { sym: "🛑", lbl: "windy stops", main: "consanent/windy-stops.mp4", mouth: null }
+        ]
+      };
+
+      const mask = document.getElementById("mask");
+      const mTitle = document.getElementById("mTitle");
+      const vid = document.getElementById("vid");
+      const bMain = document.getElementById("bMain");
+      const bMouth = document.getElementById("bMouth");
+      const fPath = document.getElementById("fPath");
+      const errBox = document.getElementById("errBox");
+      let cur = null;
+
+      function fill(id, arr) {
+        const el = document.getElementById(id);
+        el.innerHTML = "";
+        arr.forEach(item => {
+          const d = document.createElement("div");
+          d.className = "card";
+          d.innerHTML = `<div class="sym"></div><div class="lbl"></div>${item.mouth ? '<div class="tag">含口型</div>' : ''}`;
+          d.querySelector(".sym").textContent = item.sym;
+          d.querySelector(".lbl").textContent = item.lbl;
+          d.addEventListener("click", () => openItem(item));
+          el.appendChild(d);
+        });
+      }
+
+      function playType(type) {
+        if (!cur) return;
+        errBox.style.display = "none";
+        const src = type === "mouth" ? cur.mouth : cur.main;
+        if (!src) return;
+        bMain.classList.toggle("on", type === "main");
+        bMouth.classList.toggle("on", type === "mouth");
+        fPath.textContent = src;
+        vid.src = src;
+        vid.play().catch(() => {});
+      }
+
+      function openItem(item) {
+        cur = item;
+        mTitle.textContent = item.sym + " — " + item.lbl;
+        bMouth.style.display = item.mouth ? "inline-block" : "none";
+        mask.classList.add("show");
+        playType("main");
+      }
+
+      function closeBox() {
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+        mask.classList.remove("show");
+        errBox.style.display = "none";
+      }
+
+      document.getElementById("tabV").addEventListener("click", () => {
+        document.getElementById("tabV").classList.add("active");
+        document.getElementById("tabC").classList.remove("active");
+        document.getElementById("panelV").classList.add("active");
+        document.getElementById("panelC").classList.remove("active");
+      });
+
+      document.getElementById("tabC").addEventListener("click", () => {
+        document.getElementById("tabC").classList.add("active");
+        document.getElementById("tabV").classList.remove("active");
+        document.getElementById("panelC").classList.add("active");
+        document.getElementById("panelV").classList.remove("active");
+      });
+
+      bMain.addEventListener("click", () => playType("main"));
+      bMouth.addEventListener("click", () => playType("mouth"));
+      document.getElementById("xBtn").addEventListener("click", closeBox);
+      mask.addEventListener("click", e => { if (e.target === mask) closeBox(); });
+      vid.addEventListener("error", () => { if (vid.getAttribute("src")) errBox.style.display = "block"; });
+
+      fill("gVShort", V.short);
+      fill("gVLong", V.long);
+      fill("gVOther", V.other);
+      fill("gVIntro", V.intro);
+      fill("gCMain", C.main);
+      fill("gCIntro", C.intro);
+
+      document.getElementById("statusSub").textContent = "已加载完成：点击卡片播放视频（支持切换讲解 / 口型）";
+    })();
+  </script>
+</body>
+</html>
