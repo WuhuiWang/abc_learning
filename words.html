@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wade老师词语学习 - Word Study</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+      background: #f4f6fb;
+      color: #1f2937;
+      padding: 24px 16px 60px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 20px; }
+    header h1 { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+    header p { color: #6b7280; font-size: 14px; }
+
+    .nav-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .nav-link, .tool-btn {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: #374151;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-link:hover, .tool-btn:hover {
+      border-color: #2563eb;
+      color: #2563eb;
+      background: #eff6ff;
+    }
+    .tool-btn.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+
+    .controls {
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .controls input, .controls select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #2563eb;
+    }
+    .word-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: #1e40af;
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.25;
+    }
+    .word-btn:hover { text-decoration: underline; }
+    .ipa {
+      font-size: 14px;
+      color: #6b7280;
+      font-weight: 500;
+    }
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: #4b5563;
+      font-weight: 600;
+    }
+    .badge.week { background: #eef2ff; color: #3730a3; }
+    .badge.cat { background: #fef3c7; color: #92400e; }
+
+    .zh {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .en-def {
+      font-size: 13px;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+    .example {
+      background: #f9fafb;
+      border-left: 3px solid #93c5fd;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #374151;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    .example:hover { background: #eff6ff; }
+    .hide-zh .zh { filter: blur(6px); user-select: none; transition: filter 0.15s ease; }
+    .hide-zh .zh:hover { filter: none; }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      color: #6b7280;
+      background: #fff;
+      border-radius: 14px;
+    }
+
+    @media (max-width: 760px) {
+      .controls { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Wade老师词语学习</h1>
+      <p>点击英文单词或例句即可自动发音（支持按周次、类别筛选和自测遮盖中文）</p>
+      <div class="nav-row">
+        <a class="nav-link" href="index.html">← 返回发音板 (Sound Wall)</a>
+        <label class="tool-btn">
+          导入 CSV 扩展全部词条
+          <input type="file" id="csvInput" accept=".csv" style="display:none;" />
+        </label>
+        <button type="button" class="tool-btn" id="toggleZhBtn">遮盖中文自测</button>
+      </div>
+    </header>
+
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="搜索英文单词、中文解释、例句..." />
+      <select id="weekSelect"><option value="all">全部周次</option></select>
+      <select id="catSelect"><option value="all">全部类别</option></select>
+      <span id="countText" style="font-size:13px;font-weight:700;color:#374151;white-space:nowrap;">0 词</span>
+    </div>
+
+    <div class="status-bar">
+      <span id="statusText">已内置加载词库，直接打开即可离线使用</span>
+      <span>提示：鼠标悬停在被遮盖的中文上可临时查看</span>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const BUILTIN_DATA = [
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "chronicle",
+    "ipa": "/ˈkrɑːnɪkəl/",
+    "zh": "n. 编年史；v. 记录",
+    "enDef": "a factual written account of important historical events in order",
+    "example": "The book is a detailed chronicle of the town's history."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "chronological",
+    "ipa": "/ˌkrɑːnəˈlɑːdʒɪkəl/",
+    "zh": "adj. 按时间顺序的",
+    "enDef": "arranged in the order in which events happened",
+    "example": "Please put these historical events in chronological order."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "chronology",
+    "ipa": "/krəˈnɑːlədʒi/",
+    "zh": "n. 年代学；时间顺序",
+    "enDef": "the arrangement of events or dates in the order of their occurrence",
+    "example": "The timeline shows the chronology of the American Revolution."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "chronically",
+    "ipa": "/ˈkrɑːnɪkli/",
+    "zh": "adv. 长期地；慢性地",
+    "enDef": "in a way that continues or occurs again and again for a long time",
+    "example": "He was chronically late to morning meetings."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "synchronize",
+    "ipa": "/ˈsɪŋkrənaɪz/",
+    "zh": "v. 同步；同时发生",
+    "enDef": "to cause to occur or operate at the exact same time or rate",
+    "example": "Let's synchronize our watches before the race starts."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "synchronized",
+    "ipa": "/ˈsɪŋkrənaɪzd/",
+    "zh": "adj. 同步的",
+    "enDef": "occurring or operating at the same time or rate",
+    "example": "The swimmers performed a synchronized routine in the pool."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "synchronizing",
+    "ipa": "/ˈsɪŋkrənaɪzɪŋ/",
+    "zh": "v. 正在同步",
+    "enDef": "the act of making two or more things happen at the same time",
+    "example": "She is synchronizing her phone with her laptop."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "chronic",
+    "ipa": "/ˈkrɑːnɪk/",
+    "zh": "adj. 慢性的；长期的",
+    "enDef": "persisting for a long time or constantly recurring",
+    "example": "My grandfather has chronic back pain."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "synchronous",
+    "ipa": "/ˈsɪŋkrənəs/",
+    "zh": "adj. 同时的；同步的",
+    "enDef": "existing or occurring at the same time",
+    "example": "The class joined a synchronous online video lesson."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Latin Stems ('chron' - time)",
+    "word": "asynchronous",
+    "ipa": "/ˌeɪˈsɪŋkrənəs/",
+    "zh": "adj. 异步的；不同时的",
+    "enDef": "not existing or occurring at the same time",
+    "example": "Students completed the asynchronous assignment at home."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "omitted",
+    "ipa": "/oʊˈmɪtɪd/",
+    "zh": "v. 省略；遗漏（过去式）",
+    "enDef": "left out or excluded something",
+    "example": "She accidentally omitted one step from the recipe."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "argument",
+    "ipa": "/ˈɑːrɡjumənt/",
+    "zh": "n. 论点；争论",
+    "enDef": "a reason or set of reasons given to persuade others; a disagreement",
+    "example": "He wrote a strong argument in his persuasive essay."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "usually",
+    "ipa": "/ˈjuːʒuəli/",
+    "zh": "adv. 通常；一般地",
+    "enDef": "under normal conditions; most of the time",
+    "example": "We usually have a spelling quiz on Friday."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "piece",
+    "ipa": "/piːs/",
+    "zh": "n. 一块；一片",
+    "enDef": "a portion of an object or of material",
+    "example": "Would you like a piece of pizza?"
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "receive",
+    "ipa": "/rɪˈsiːv/",
+    "zh": "v. 收到；接到",
+    "enDef": "to be given, presented with, or paid something",
+    "example": "Did you receive the weekly newsletter?"
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "business",
+    "ipa": "/ˈbɪznəs/",
+    "zh": "n. 生意；事务",
+    "enDef": "a commercial activity or company; a person's regular occupation",
+    "example": "They opened a small family business downtown."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "definitely",
+    "ipa": "/ˈdefɪnətli/",
+    "zh": "adv. 肯定地；明确地",
+    "enDef": "without doubt; certainly",
+    "example": "I will definitely study for the test tonight."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "grammar",
+    "ipa": "/ˈɡræmər/",
+    "zh": "n. 语法",
+    "enDef": "the whole system and structure of a language",
+    "example": "Checking your grammar helps make your writing clear."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "recommend",
+    "ipa": "/ˌrekəˈmend/",
+    "zh": "v. 推荐；建议",
+    "enDef": "to put forward someone or something as being suitable or good",
+    "example": "I highly recommend this book to anyone who loves animals."
+  },
+  {
+    "week": "12/3-12/10",
+    "cat": "Spelling Words",
+    "word": "though",
+    "ipa": "/ðoʊ/",
+    "zh": "conj. 虽然；尽管",
+    "enDef": "despite the fact that; although",
+    "example": "Though it was raining, we still enjoyed recess."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "dismal",
+    "ipa": "/ˈdɪzməl/",
+    "zh": "adj. 阴沉的；凄凉的",
+    "enDef": "causing a mood of gloom or depression; dreary",
+    "example": "The cold, rainy weather made it a dismal afternoon."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malady",
+    "ipa": "/ˈmælədi/",
+    "zh": "n. 疾病；弊病",
+    "enDef": "a disease or ailment",
+    "example": "The doctor worked hard to cure the rare malady."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malaria",
+    "ipa": "/məˈleriə/",
+    "zh": "n. 疟疾",
+    "enDef": "a serious fever-causing disease spread by mosquitoes",
+    "example": "Mosquito nets help protect people from malaria."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malefactor",
+    "ipa": "/ˈmælɪfæktər/",
+    "zh": "n. 罪犯；作恶者",
+    "enDef": "a person who commits a crime or some other wrong",
+    "example": "The hero in the story stopped the malefactor."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malevolent",
+    "ipa": "/məˈlevələnt/",
+    "zh": "adj. 恶意的；狠毒的",
+    "enDef": "having or showing a wish to do evil to others",
+    "example": "The villain gave a malevolent laugh."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malfeasance",
+    "ipa": "/mælˈfiːzəns/",
+    "zh": "n. 渎职；不法行为",
+    "enDef": "wrongdoing, especially by a public official",
+    "example": "The official was removed from office for malfeasance."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malice",
+    "ipa": "/ˈmælɪs/",
+    "zh": "n. 恶意；怨恨",
+    "enDef": "the intention or desire to do evil; ill will",
+    "example": "She spoke honestly and without any malice."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malignant",
+    "ipa": "/məˈlɪɡnənt/",
+    "zh": "adj. 恶性的；恶意的",
+    "enDef": "very harmful or infectious; disposed to cause harm",
+    "example": "The test showed the tumor was not malignant."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malnourished",
+    "ipa": "/ˌmælˈnɜːrɪʃt/",
+    "zh": "adj. 营养不良的",
+    "enDef": "suffering from lack of proper food or nutrition",
+    "example": "The rescued puppy was thin and malnourished."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Latin Stems ('mal; male' - bad)",
+    "word": "malodorous",
+    "ipa": "/mælˈoʊdərəs/",
+    "zh": "adj. 有恶臭的",
+    "enDef": "smelling very unpleasant",
+    "example": "We quickly walked past the malodorous trash bin."
+  },
+  {
+    "week": "10/15-10/22",
+    "cat": "Latin Stems ('tract' - to pull)",
+    "word": "abstract",
+    "ipa": "/ˈæbstrækt/",
+    "zh": "adj. 抽象的；n. 摘要",
+    "enDef": "existing in thought or as an idea but not having a physical existence",
+    "example": "Love and kindness are abstract ideas."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "except",
+    "ipa": "/ɪkˈsept/",
+    "zh": "prep. 除了……之外",
+    "enDef": "not including; other than",
+    "example": "Everyone came to school except Leo, who was sick."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "aloud",
+    "ipa": "/əˈlaʊd/",
+    "zh": "adv. 大声地；出声地",
+    "enDef": "audibly; not silently or in a whisper",
+    "example": "The teacher asked us to read the poem aloud."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "allowed",
+    "ipa": "/əˈlaʊd/",
+    "zh": "v. 允许（allow的过去式）",
+    "enDef": "permitted to do something",
+    "example": "We are allowed to bring a water bottle to class."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "threw",
+    "ipa": "/θruː/",
+    "zh": "v. 扔；投（throw的过去式）",
+    "enDef": "propelled something with force through the air",
+    "example": "He threw the baseball across the field."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "through",
+    "ipa": "/θruː/",
+    "zh": "prep. 穿过；通过",
+    "enDef": "moving in one side and out of the other side of",
+    "example": "We walked through the park on our way home."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "made",
+    "ipa": "/meɪd/",
+    "zh": "v. 制作；使（make的过去式）",
+    "enDef": "formed or created something",
+    "example": "She made a thank-you card for her teacher."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "maid",
+    "ipa": "/meɪd/",
+    "zh": "n. 女仆；服务员",
+    "enDef": "a female domestic servant or hotel cleaner",
+    "example": "The maid tidied the hotel room every morning."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "flour",
+    "ipa": "/ˈflaʊər/",
+    "zh": "n. 面粉",
+    "enDef": "a powder obtained by grinding grain, used to make bread",
+    "example": "We need two cups of flour to make pizza dough."
+  },
+  {
+    "week": "11/12周",
+    "cat": "Spelling Words",
+    "word": "flower",
+    "ipa": "/ˈflaʊər/",
+    "zh": "n. 花朵",
+    "enDef": "the seed-bearing part of a plant, often brightly colored",
+    "example": "A bright yellow flower bloomed in the garden."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "benediction",
+    "ipa": "/ˌbenəˈdɪkʃən/",
+    "zh": "n. 祝福；祈福",
+    "enDef": "the utterance or bestowing of a blessing",
+    "example": "The ceremony ended with a peaceful benediction."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "benefactor",
+    "ipa": "/ˈbenɪfæktər/",
+    "zh": "n. 捐助人；恩人",
+    "enDef": "a person who gives money or other help to a person or cause",
+    "example": "A generous benefactor donated new books to the library."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "beneficial",
+    "ipa": "/ˌbenɪˈfɪʃəl/",
+    "zh": "adj. 有益的；有利的",
+    "enDef": "resulting in good; favorable or advantageous",
+    "example": "Getting enough sleep is beneficial for your health."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "beneficiary",
+    "ipa": "/ˌbenəˈfɪʃieri/",
+    "zh": "n. 受益人",
+    "enDef": "a person who derives advantage from something",
+    "example": "The school was the main beneficiary of the fundraiser."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "benefit",
+    "ipa": "/ˈbenɪfɪt/",
+    "zh": "n./v. 好处；有益于",
+    "enDef": "an advantage or profit gained from something",
+    "example": "One benefit of reading daily is a larger vocabulary."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "benevolent",
+    "ipa": "/bəˈnevələnt/",
+    "zh": "adj. 仁慈的；乐善好施的",
+    "enDef": "well meaning and kindly",
+    "example": "The benevolent king cared deeply for his people."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "benign",
+    "ipa": "/bɪˈnaɪn/",
+    "zh": "adj. 良性的；温和的",
+    "enDef": "gentle and kindly; not harmful in effect",
+    "example": "Thankfully, the doctor said the bump was benign."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "bona fide",
+    "ipa": "/ˌboʊnə ˈfaɪdi/",
+    "zh": "adj. 真实的；真诚的",
+    "enDef": "genuine; real",
+    "example": "That signature on the baseball is bona fide."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "bonus",
+    "ipa": "/ˈboʊnəs/",
+    "zh": "n. 奖金；额外的好处",
+    "enDef": "an extra payment or reward added to what is expected",
+    "example": "Earning an extra recess was a fun bonus."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Latin Stems ('bene' - good)",
+    "word": "bon voyage",
+    "ipa": "/ˌbɑːn vɔɪˈɑːʒ/",
+    "zh": "interj. 一路顺风",
+    "enDef": "used to express good wishes to someone starting a journey",
+    "example": "We waved and shouted \"bon voyage\" as the ship sailed."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "desert",
+    "ipa": "/ˈdezərt/",
+    "zh": "n. 沙漠",
+    "enDef": "a dry, barren area of land, especially one covered with sand",
+    "example": "Camels are well adapted to living in the desert."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "dessert",
+    "ipa": "/dɪˈzɜːrt/",
+    "zh": "n. 甜点",
+    "enDef": "the sweet course eaten at the end of a meal",
+    "example": "We had apple pie for dessert after dinner."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "quite",
+    "ipa": "/kwaɪt/",
+    "zh": "adv. 相当；完全",
+    "enDef": "to a certain or fairly significant extent",
+    "example": "The math puzzle was quite challenging."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "quiet",
+    "ipa": "/ˈkwaɪət/",
+    "zh": "adj. 安静的",
+    "enDef": "making little or no noise",
+    "example": "Please keep quiet while others are taking the test."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "barter",
+    "ipa": "/ˈbɑːrtər/",
+    "zh": "v./n. 以物易物",
+    "enDef": "to exchange goods or services for other goods without using money",
+    "example": "Early settlers would often barter goods for supplies."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "unique",
+    "ipa": "/juˈniːk/",
+    "zh": "adj. 独特的；独一无二的",
+    "enDef": "being the only one of its kind; unlike anything else",
+    "example": "Every snowflake has a unique pattern."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "uniform",
+    "ipa": "/ˈjuːnɪfɔːrm/",
+    "zh": "n./adj. 制服；统一的",
+    "enDef": "distinctive clothing worn by members of a group; remaining the same",
+    "example": "The soccer team wore their blue uniform for the game."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "inform",
+    "ipa": "/ɪnˈfɔːrm/",
+    "zh": "v. 通知；告知",
+    "enDef": "to give someone facts or information",
+    "example": "Please inform the teacher if you will be absent."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "economy",
+    "ipa": "/ɪˈkɑːnəmi/",
+    "zh": "n. 经济；节约",
+    "enDef": "the wealth and resources of a country or region",
+    "example": "Trade helped grow the colony's economy."
+  },
+  {
+    "week": "11/5周",
+    "cat": "Spelling Words",
+    "word": "cultural",
+    "ipa": "/ˈkʌltʃərəl/",
+    "zh": "adj. 文化的",
+    "enDef": "relating to the ideas, customs, and social behavior of a society",
+    "example": "The festival celebrates many cultural traditions."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "contradict",
+    "ipa": "/ˌkɑːntrəˈdɪkt/",
+    "zh": "v. 反驳；与……矛盾",
+    "enDef": "to deny the truth of a statement by asserting the opposite",
+    "example": "Your second answer seems to contradict your first one."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "dictation",
+    "ipa": "/dɪkˈteɪʃən/",
+    "zh": "n. 听写；口述",
+    "enDef": "the action of saying words aloud to be typed or written down",
+    "example": "We practiced spelling through sentence dictation."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "dictator",
+    "ipa": "/ˈdɪkteɪtər/",
+    "zh": "n. 独裁者",
+    "enDef": "a ruler with total power over a country",
+    "example": "The citizens wanted freedom from the harsh dictator."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "diction",
+    "ipa": "/ˈdɪkʃən/",
+    "zh": "n. 措辞；发音清晰度",
+    "enDef": "the choice and use of words and phrases in speech or writing",
+    "example": "The actor spoke with very clear diction on stage."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "dictionary",
+    "ipa": "/ˈdɪkʃəneri/",
+    "zh": "n. 词典；字典",
+    "enDef": "a book or electronic resource that lists words and their meanings",
+    "example": "Look up the word in the dictionary if you are unsure."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "dictum",
+    "ipa": "/ˈdɪktəm/",
+    "zh": "n. 格言；权威声明",
+    "enDef": "a formal pronouncement from an authoritative source",
+    "example": "She always remembered her coach's dictum about teamwork."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "edict",
+    "ipa": "/ˈiːdɪkt/",
+    "zh": "n. 法令；布告",
+    "enDef": "an official order or proclamation issued by a person in authority",
+    "example": "The king issued a new edict for the entire kingdom."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "indictment",
+    "ipa": "/ɪnˈdaɪtmənt/",
+    "zh": "n. 起诉书；控告",
+    "enDef": "a formal charge or accusation of a serious crime",
+    "example": "The court issued an indictment after reviewing the evidence."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "predict",
+    "ipa": "/prɪˈdɪkt/",
+    "zh": "v. 预测；预言",
+    "enDef": "to say or estimate that a specified thing will happen in the future",
+    "example": "Scientists can often predict the path of a hurricane."
+  },
+  {
+    "week": "10/29周",
+    "cat": "Latin Stems ('dict' - speak)",
+    "word": "verdict",
+    "ipa": "/ˈvɜːrdɪkt/",
+    "zh": "n. 裁决；结论",
+    "enDef": "a decision on a disputed issue in a civil or criminal case",
+    "example": "The jury reached a fair verdict after hours of discussion."
+  },
+  {
+    "week": "10/22-10/29 (更正版)",
+    "cat": "Latin Stems ('bell' - war)",
+    "word": "rebel",
+    "ipa": "/ˈrebəl/ (n.) /rɪˈbel/ (v.)",
+    "zh": "n. 反叛者；v. 反抗",
+    "enDef": "a person who rises in opposition against an established authority",
+    "example": "The colonists decided to rebel against unfair taxes."
+  },
+  {
+    "week": "10/22-10/29 (更正版)",
+    "cat": "Latin Stems ('bell' - war)",
+    "word": "rebellion",
+    "ipa": "/rɪˈbeljən/",
+    "zh": "n. 反抗；叛乱",
+    "enDef": "an act of violent or open resistance to an established government",
+    "example": "The American Revolution began as a rebellion."
+  }
+];
+
+      let allWords = BUILTIN_DATA.slice();
+      let hideZh = false;
+
+      const grid = document.getElementById("grid");
+      const searchInput = document.getElementById("searchInput");
+      const weekSelect = document.getElementById("weekSelect");
+      const catSelect = document.getElementById("catSelect");
+      const countText = document.getElementById("countText");
+      const statusText = document.getElementById("statusText");
+      const toggleZhBtn = document.getElementById("toggleZhBtn");
+      const csvInput = document.getElementById("csvInput");
+
+      function speak(text) {
+        if (!text || !("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+      }
+
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let val = "";
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (ch === '"' && inQuotes && next === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === "," && !inQuotes) {
+            row.push(val.trim());
+            val = "";
+          } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+            if (ch === "\r" && next === "\n") i++;
+            row.push(val.trim());
+            if (row.some(c => c !== "")) rows.push(row);
+            row = [];
+            val = "";
+          } else {
+            val += ch;
+          }
+        }
+        if (val.length > 0 || row.length > 0) {
+          row.push(val.trim());
+          if (row.some(c => c !== "")) rows.push(row);
+        }
+        if (rows.length < 2) return [];
+
+        return rows.slice(1).map(r => ({
+          week: r[0] || "",
+          cat: r[1] || "",
+          word: r[2] || "",
+          ipa: r[3] || "",
+          zh: r[4] || "",
+          enDef: r[5] || "",
+          example: r[6] || ""
+        })).filter(item => item.word);
+      }
+
+      function populateFilters() {
+        const weeks = [...new Set(allWords.map(w => w.week).filter(Boolean))];
+        const cats = [...new Set(allWords.map(w => w.cat).filter(Boolean))];
+
+        weekSelect.innerHTML = '<option value="all">全部周次</option>';
+        weeks.forEach(wk => {
+          const opt = document.createElement("option");
+          opt.value = wk;
+          opt.textContent = wk;
+          weekSelect.appendChild(opt);
+        });
+
+        catSelect.innerHTML = '<option value="all">全部类别</option>';
+        cats.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          opt.textContent = c;
+          catSelect.appendChild(opt);
+        });
+      }
+
+      function render() {
+        const q = searchInput.value.trim().toLowerCase();
+        const wk = weekSelect.value;
+        const ct = catSelect.value;
+
+        const filtered = allWords.filter(item => {
+          if (wk !== "all" && item.week !== wk) return false;
+          if (ct !== "all" && item.cat !== ct) return false;
+          if (!q) return true;
+          return (
+            item.word.toLowerCase().includes(q) ||
+            item.zh.toLowerCase().includes(q) ||
+            item.enDef.toLowerCase().includes(q) ||
+            item.example.toLowerCase().includes(q)
+          );
+        });
+
+        countText.textContent = filtered.length + " 词";
+        grid.innerHTML = "";
+        grid.classList.toggle("hide-zh", hideZh);
+
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "没有匹配的单词。";
+          grid.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const wordBtn = document.createElement("button");
+          wordBtn.type = "button";
+          wordBtn.className = "word-btn";
+          wordBtn.textContent = "🔊 " + item.word;
+          wordBtn.title = "点击朗读单词";
+          wordBtn.addEventListener("click", () => speak(item.word));
+          card.appendChild(wordBtn);
+
+          if (item.ipa) {
+            const ipa = document.createElement("div");
+            ipa.className = "ipa";
+            ipa.textContent = item.ipa;
+            card.appendChild(ipa);
+          }
+
+          const badges = document.createElement("div");
+          badges.className = "badges";
+          if (item.week) {
+            const bw = document.createElement("span");
+            bw.className = "badge week";
+            bw.textContent = item.week;
+            badges.appendChild(bw);
+          }
+          if (item.cat) {
+            const bc = document.createElement("span");
+            bc.className = "badge cat";
+            bc.textContent = item.cat;
+            badges.appendChild(bc);
+          }
+          card.appendChild(badges);
+
+          if (item.zh) {
+            const zh = document.createElement("div");
+            zh.className = "zh";
+            zh.textContent = item.zh;
+            card.appendChild(zh);
+          }
+
+          if (item.enDef) {
+            const enDef = document.createElement("div");
+            enDef.className = "en-def";
+            enDef.textContent = item.enDef;
+            card.appendChild(enDef);
+          }
+
+          if (item.example) {
+            const ex = document.createElement("div");
+            ex.className = "example";
+            ex.textContent = "💬 " + item.example;
+            ex.title = "点击朗读例句";
+            ex.addEventListener("click", () => speak(item.example));
+            card.appendChild(ex);
+          }
+
+          grid.appendChild(card);
+        });
+      }
+
+      csvInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const parsed = parseCSV(String(ev.target.result || ""));
+          if (parsed.length > 0) {
+            allWords = parsed;
+            populateFilters();
+            render();
+            statusText.textContent = "已导入本地 CSV：" + allWords.length + " 个词条";
+          } else {
+            statusText.textContent = "CSV 解析失败，请确认是从“单词学习表”导出的 CSV。";
+          }
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+
+      toggleZhBtn.addEventListener("click", () => {
+        hideZh = !hideZh;
+        toggleZhBtn.classList.toggle("active", hideZh);
+        toggleZhBtn.textContent = hideZh ? "显示中文" : "遮盖中文自测";
+        render();
+      });
+
+      searchInput.addEventListener("input", render);
+      weekSelect.addEventListener("change", render);
+      catSelect.addEventListener("change", render);
+
+      populateFilters();
+      render();
+      statusText.textContent = "已内置加载 " + allWords.length + " 个词条，可直接离线使用（如需全部 273 词，请点击上方导入 CSV）";
+    })();
+  </script>
+</body>
+</html>
