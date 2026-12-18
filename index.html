@@ -48,7 +48,7 @@
     .lbl { font-size: 13px; color: #6b7280; font-weight: 600; }
     .tag { display: inline-block; margin-top: 6px; font-size: 11px; background: #f3f4f6; padding: 2px 8px; border-radius: 999px; color: #4b5563; }
 
-    /* 三栏弹窗：左例词 - 中视频 - 右例词 */
+    /* 弹窗：视频 / 例词 tab 切换 */
     .mask {
       display: none; position: fixed; inset: 0;
       background: rgba(0,0,0,0.75); z-index: 9999;
@@ -56,7 +56,7 @@
     }
     .mask.show { display: flex; }
     .box {
-      background: #fff; width: 100%; max-width: 1180px;
+      background: #fff; width: 100%; max-width: 900px;
       border-radius: 16px; overflow: hidden;
       box-shadow: 0 20px 50px rgba(0,0,0,0.35);
     }
@@ -71,56 +71,14 @@
     .x-btn:hover { background: #e5e7eb; }
 
     .modal-body {
-      display: grid;
-      grid-template-columns: 220px 1fr 220px;
-      gap: 0;
-      background: #f9fafb;
-    }
-    .side-col {
-      padding: 16px 14px;
+      background: #000;
+      min-height: 360px;
       display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      max-height: 68vh;
+      align-items: center;
+      justify-content: center;
     }
-    .side-col.left { border-right: 1px solid #e5e7eb; }
-    .side-col.right { border-left: 1px solid #e5e7eb; }
-    .side-group h4 {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #6b7280;
-      margin-bottom: 8px;
-      padding-bottom: 4px;
-      border-bottom: 1px dashed #d1d5db;
-    }
-    .word-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .word-item {
-      background: #fff;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #1f2937;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .word-item:hover {
-      border-color: #2563eb;
-      background: #eff6ff;
-    }
-    .word-empty {
-      font-size: 12px;
-      color: #9ca3af;
-      font-style: italic;
-    }
-
     .video-col {
+      width: 100%;
       background: #000;
       display: flex;
       align-items: center;
@@ -128,37 +86,84 @@
     }
     video { width: 100%; max-height: 68vh; background: #000; display: block; }
 
+    /* 例词 Tab 面板 */
+    .words-panel {
+      display: none;
+      width: 100%;
+      min-height: 360px;
+      max-height: 68vh;
+      overflow-y: auto;
+      background: #f9fafb;
+      padding: 20px;
+    }
+    .words-panel.show { display: block; }
+    .words-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .words-col h4 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #6b7280;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #e5e7eb;
+    }
+    .word-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .word-item {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #1f2937;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .word-item:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    .word-empty {
+      font-size: 13px;
+      color: #9ca3af;
+      font-style: italic;
+    }
+
     .box-bot {
       padding: 12px 20px; background: #f9fafb;
       border-top: 1px solid #e5e7eb;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .m-btn {
       border: 1px solid #d1d5db; background: #fff; padding: 7px 16px;
       border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 14px;
+      color: #1f2937;
     }
     .m-btn.on { background: #111827; color: #fff; border-color: #111827; }
     .err { display: none; padding: 10px 20px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
 
-    /* 小屏幕自动改为上下排版 */
-    @media (max-width: 900px) {
-      .modal-body {
-        grid-template-columns: 1fr;
-      }
-      .side-col.left, .side-col.right {
-        border: none;
-        border-top: 1px solid #e5e7eb;
-        max-height: none;
-      }
-      .video-col { order: -1; }
-      .word-list { flex-direction: row; flex-wrap: wrap; }
+    @media (max-width: 720px) {
+      .words-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>Phonics Sound Wall</h1>
-    <p class="sub" id="statusSub">点击卡片播放视频（支持切换讲解 / 口型，点击例词自动朗读）</p>
+    <p class="sub" id="statusSub">点击卡片播放视频（支持切换讲解 / 口型 / 例词朗读）</p>
 
     <div class="tabs">
       <button type="button" class="tab-btn v active" id="tabV">Vowel 元音</button>
@@ -190,31 +195,32 @@
         <span id="mTitle"></span>
         <button type="button" class="x-btn" id="xBtn">&times;</button>
       </div>
-      <div class="modal-body" id="modalBody">
-        <div class="side-col left" id="colLeft">
-          <div class="side-group">
-            <h4>词前 (Beginning)</h4>
-            <div class="word-list" id="wStart"></div>
-          </div>
-        </div>
-        <div class="video-col">
+      <div class="modal-body">
+        <div class="video-col" id="videoCol">
           <video id="vid" controls playsinline></video>
         </div>
-        <div class="side-col right" id="colRight">
-          <div class="side-group">
-            <h4>词中 (Middle)</h4>
-            <div class="word-list" id="wMid"></div>
-          </div>
-          <div class="side-group">
-            <h4>词后 (End)</h4>
-            <div class="word-list" id="wEnd"></div>
+        <div class="words-panel" id="wordsPanel">
+          <div class="words-grid">
+            <div class="words-col">
+              <h4>词前 (Beginning)</h4>
+              <div class="word-list" id="wStart"></div>
+            </div>
+            <div class="words-col">
+              <h4>词中 (Middle)</h4>
+              <div class="word-list" id="wMid"></div>
+            </div>
+            <div class="words-col">
+              <h4>词后 (End)</h4>
+              <div class="word-list" id="wEnd"></div>
+            </div>
           </div>
         </div>
       </div>
       <div class="box-bot">
-        <div>
+        <div class="btn-group">
           <button type="button" class="m-btn on" id="bMain">讲解视频</button>
           <button type="button" class="m-btn" id="bMouth">口型特写</button>
+          <button type="button" class="m-btn" id="bWords">例词</button>
         </div>
         <span id="fPath" style="font-size:12px;color:#6b7280;"></span>
       </div>
@@ -434,16 +440,16 @@
       const mask = document.getElementById("mask");
       const mTitle = document.getElementById("mTitle");
       const vid = document.getElementById("vid");
+      const videoCol = document.getElementById("videoCol");
+      const wordsPanel = document.getElementById("wordsPanel");
       const bMain = document.getElementById("bMain");
       const bMouth = document.getElementById("bMouth");
+      const bWords = document.getElementById("bWords");
       const fPath = document.getElementById("fPath");
       const errBox = document.getElementById("errBox");
       const wStart = document.getElementById("wStart");
       const wMid = document.getElementById("wMid");
       const wEnd = document.getElementById("wEnd");
-      const colLeft = document.getElementById("colLeft");
-      const colRight = document.getElementById("colRight");
-      const modalBody = document.getElementById("modalBody");
       let cur = null;
 
       function fillWords(el, list) {
@@ -460,7 +466,6 @@
           const item = document.createElement("div");
           item.className = "word-item";
           item.textContent = wordText;
-          item.style.cursor = "pointer";
           item.title = "点击朗读";
           item.addEventListener("click", () => {
             if ("speechSynthesis" in window) {
@@ -492,10 +497,23 @@
       function playType(type) {
         if (!cur) return;
         errBox.style.display = "none";
-        const src = type === "mouth" ? cur.mouth : cur.main;
-        if (!src) return;
+
         bMain.classList.toggle("on", type === "main");
         bMouth.classList.toggle("on", type === "mouth");
+        bWords.classList.toggle("on", type === "words");
+
+        if (type === "words") {
+          vid.pause();
+          videoCol.style.display = "none";
+          wordsPanel.classList.add("show");
+          fPath.textContent = "点击单词朗读发音";
+          return;
+        }
+
+        wordsPanel.classList.remove("show");
+        videoCol.style.display = "flex";
+        const src = type === "mouth" ? cur.mouth : cur.main;
+        if (!src) return;
         fPath.textContent = src;
         vid.src = src;
         vid.play().catch(() => {});
@@ -505,18 +523,12 @@
         cur = item;
         mTitle.textContent = item.sym + " — " + item.lbl;
         bMouth.style.display = item.mouth ? "inline-block" : "none";
+        bWords.style.display = item.ex ? "inline-block" : "none";
 
         if (item.ex) {
-          colLeft.style.display = "flex";
-          colRight.style.display = "flex";
-          modalBody.style.gridTemplateColumns = "";
           fillWords(wStart, item.ex.start);
           fillWords(wMid, item.ex.mid);
           fillWords(wEnd, item.ex.end);
-        } else {
-          colLeft.style.display = "none";
-          colRight.style.display = "none";
-          modalBody.style.gridTemplateColumns = "1fr";
         }
 
         mask.classList.add("show");
@@ -547,6 +559,7 @@
 
       bMain.addEventListener("click", () => playType("main"));
       bMouth.addEventListener("click", () => playType("mouth"));
+      bWords.addEventListener("click", () => playType("words"));
       document.getElementById("xBtn").addEventListener("click", closeBox);
       mask.addEventListener("click", e => { if (e.target === mask) closeBox(); });
       document.addEventListener("keydown", e => { if (e.key === "Escape" && mask.classList.contains("show")) closeBox(); });
@@ -559,7 +572,7 @@
       fill("gCMain", C.main);
       fill("gCIntro", C.intro);
 
-      document.getElementById("statusSub").textContent = "已加载完成：点击卡片播放视频（支持切换讲解 / 口型，点击例词自动朗读）";
+      document.getElementById("statusSub").textContent = "已加载完成：点击卡片播放视频（支持切换讲解 / 口型 / 例词朗读）";
     })();
   </script>
 </body>
