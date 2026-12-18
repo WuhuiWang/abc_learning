@@ -48,42 +48,117 @@
     .lbl { font-size: 13px; color: #6b7280; font-weight: 600; }
     .tag { display: inline-block; margin-top: 6px; font-size: 11px; background: #f3f4f6; padding: 2px 8px; border-radius: 999px; color: #4b5563; }
 
-    /* 弹窗 */
+    /* 三栏弹窗：左例词 - 中视频 - 右例词 */
     .mask {
       display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.72); z-index: 9999;
+      background: rgba(0,0,0,0.75); z-index: 9999;
       align-items: center; justify-content: center; padding: 16px;
     }
     .mask.show { display: flex; }
     .box {
-      background: #fff; width: 100%; max-width: 760px;
+      background: #fff; width: 100%; max-width: 1180px;
       border-radius: 16px; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
     }
     .box-top {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 18px; border-bottom: 1px solid #e5e7eb; font-weight: 700;
+      padding: 12px 20px; border-bottom: 1px solid #e5e7eb; font-weight: 800; font-size: 18px;
     }
     .x-btn {
-      border: none; background: #f3f4f6; width: 32px; height: 32px;
-      border-radius: 50%; font-size: 20px; cursor: pointer;
+      border: none; background: #f3f4f6; width: 34px; height: 34px;
+      border-radius: 50%; font-size: 20px; cursor: pointer; color: #374151;
     }
-    video { width: 100%; max-height: 65vh; background: #000; display: block; }
+    .x-btn:hover { background: #e5e7eb; }
+
+    .modal-body {
+      display: grid;
+      grid-template-columns: 220px 1fr 220px;
+      gap: 0;
+      background: #f9fafb;
+    }
+    .side-col {
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: 68vh;
+    }
+    .side-col.left { border-right: 1px solid #e5e7eb; }
+    .side-col.right { border-left: 1px solid #e5e7eb; }
+    .side-group h4 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #6b7280;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed #d1d5db;
+    }
+    .word-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .word-item {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1f2937;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .word-item:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    .word-empty {
+      font-size: 12px;
+      color: #9ca3af;
+      font-style: italic;
+    }
+
+    .video-col {
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video { width: 100%; max-height: 68vh; background: #000; display: block; }
+
     .box-bot {
-      padding: 12px 18px; background: #f9fafb;
+      padding: 12px 20px; background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
     .m-btn {
-      border: 1px solid #d1d5db; background: #fff; padding: 6px 14px;
-      border-radius: 999px; cursor: pointer; font-weight: 600;
+      border: 1px solid #d1d5db; background: #fff; padding: 7px 16px;
+      border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 14px;
     }
     .m-btn.on { background: #111827; color: #fff; border-color: #111827; }
-    .err { display: none; padding: 10px 18px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
+    .err { display: none; padding: 10px 20px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
+
+    /* 小屏幕自动改为上下排版 */
+    @media (max-width: 900px) {
+      .modal-body {
+        grid-template-columns: 1fr;
+      }
+      .side-col.left, .side-col.right {
+        border: none;
+        border-top: 1px solid #e5e7eb;
+        max-height: none;
+      }
+      .video-col { order: -1; }
+      .word-list { flex-direction: row; flex-wrap: wrap; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>Phonics Sound Wall</h1>
-    <p class="sub" id="statusSub">点击卡片播放视频（支持切换讲解 / 口型）</p>
+    <p class="sub" id="statusSub">点击卡片播放视频（支持切换讲解 / 口型，点击例词自动朗读）</p>
 
     <div class="tabs">
       <button type="button" class="tab-btn v active" id="tabV">Vowel 元音</button>
@@ -115,7 +190,27 @@
         <span id="mTitle"></span>
         <button type="button" class="x-btn" id="xBtn">&times;</button>
       </div>
-      <video id="vid" controls playsinline></video>
+      <div class="modal-body" id="modalBody">
+        <div class="side-col left" id="colLeft">
+          <div class="side-group">
+            <h4>词前 (Beginning)</h4>
+            <div class="word-list" id="wStart"></div>
+          </div>
+        </div>
+        <div class="video-col">
+          <video id="vid" controls playsinline></video>
+        </div>
+        <div class="side-col right" id="colRight">
+          <div class="side-group">
+            <h4>词中 (Middle)</h4>
+            <div class="word-list" id="wMid"></div>
+          </div>
+          <div class="side-group">
+            <h4>词后 (End)</h4>
+            <div class="word-list" id="wEnd"></div>
+          </div>
+        </div>
+      </div>
       <div class="box-bot">
         <div>
           <button type="button" class="m-btn on" id="bMain">讲解视频</button>
@@ -131,29 +226,162 @@
     (function () {
       const V = {
         short: [
-          { sym: "ă / æ", lbl: "short a (cat)", main: "Vowel/short_a.mp4", mouth: "Vowel/vowel_a_short_mouth.mp4" },
-          { sym: "ĕ / ɛ", lbl: "short e (bed)", main: "Vowel/short_e.mp4", mouth: "Vowel/vowel_e_short_mouth.mp4" },
-          { sym: "ĭ / ɪ", lbl: "short i (sit)", main: "Vowel/short_i.mp4", mouth: "Vowel/vowel_i_short_mouth.mp4" },
-          { sym: "ŏ / ɑ / ɒ", lbl: "short o (hot / pot)", main: "Vowel/short_o.mp4", mouth: "Vowel/vowel_o_short_mouth.mp4" },
-          { sym: "ŭ / ʌ", lbl: "short u (cup)", main: "Vowel/short_u.mp4", mouth: "Vowel/vowel_u_short_mouth.mp4" },
-          { sym: "oo / ʊ", lbl: "short oo (book / look)", main: "Vowel/short_oo.mp4", mouth: "Vowel/svs_oo_look_mouth.mp4" }
+          {
+            sym: "ă / æ", lbl: "short a (cat)", main: "Vowel/short_a.mp4", mouth: "Vowel/vowel_a_short_mouth.mp4",
+            ex: {
+              start: ["apple", "ant", "at", "ask", "add", "ax", "actor", "animal"],
+              mid: ["cat", "map", "bag", "hand", "man", "hat", "fan", "lamp", "black", "stamp"],
+              end: []
+            }
+          },
+          {
+            sym: "ĕ / ɛ", lbl: "short e (bed)", main: "Vowel/short_e.mp4", mouth: "Vowel/vowel_e_short_mouth.mp4",
+            ex: {
+              start: ["egg", "end", "elf", "edge", "enter", "exit", "extra", "elephant"],
+              mid: ["bed", "pen", "red", "desk", "ten", "hen", "leg", "bell", "dress", "shell"],
+              end: []
+            }
+          },
+          {
+            sym: "ĭ / ɪ", lbl: "short i (sit)", main: "Vowel/short_i.mp4", mouth: "Vowel/vowel_i_short_mouth.mp4",
+            ex: {
+              start: ["in", "it", "ink", "igloo", "ill", "inch", "insect", "instant"],
+              mid: ["sit", "pig", "fish", "milk", "big", "ship", "gift", "wing", "drink", "swim"],
+              end: []
+            }
+          },
+          {
+            sym: "ŏ / ɑ / ɒ", lbl: "short o (hot / pot)", main: "Vowel/short_o.mp4", mouth: "Vowel/vowel_o_short_mouth.mp4",
+            ex: {
+              start: ["on", "ox", "octopus", "olive", "odd", "otter", "object", "option"],
+              mid: ["hot", "pot", "dog", "box", "fox", "mom", "top", "lock", "clock", "block"],
+              end: []
+            }
+          },
+          {
+            sym: "ŭ / ʌ", lbl: "short u (cup)", main: "Vowel/short_u.mp4", mouth: "Vowel/vowel_u_short_mouth.mp4",
+            ex: {
+              start: ["up", "us", "under", "umbrella", "uncle", "umpire", "upper", "upset"],
+              mid: ["cup", "sun", "bus", "duck", "run", "nut", "jump", "drum", "truck", "brush"],
+              end: []
+            }
+          },
+          {
+            sym: "oo / ʊ", lbl: "short oo (book / look)", main: "Vowel/short_oo.mp4", mouth: "Vowel/svs_oo_look_mouth.mp4",
+            ex: {
+              start: [],
+              mid: ["book", "look", "good", "foot", "wood", "cook", "hook", "wool", "stood", "brook"],
+              end: []
+            }
+          }
         ],
         long: [
-          { sym: "ā / eɪ", lbl: "long a (cake)", main: "Vowel/long_a.mp4", mouth: "Vowel/vowel_a_long_mouth.mp4" },
-          { sym: "ē / iː / i", lbl: "long e (see)", main: "Vowel/long_e.mp4", mouth: "Vowel/vowel_e_long_mouth.mp4" },
-          { sym: "ī / aɪ", lbl: "long i (bike)", main: "Vowel/long_i.mp4", mouth: "Vowel/vowel_i_long_mouth.mp4" },
-          { sym: "ō / oʊ / əʊ", lbl: "long o (go)", main: "Vowel/long_o.mp4", mouth: "Vowel/vowel_o_long_mouth.mp4" },
-          { sym: "oo / ū / uː", lbl: "long oo / u (moon)", main: "Vowel/long_u.mp4", mouth: "Vowel/vowel_u_long_mouth.mp4" },
-          { sym: "yū / juː / ju", lbl: "long yu (use)", main: "Vowel/long_yu.mp4", mouth: "Vowel/vowel_y_u_long_mouth.mp4" }
+          {
+            sym: "ā / eɪ", lbl: "long a (cake)", main: "Vowel/long_a.mp4", mouth: "Vowel/vowel_a_long_mouth.mp4",
+            ex: {
+              start: ["acorn", "apron", "ape", "aim", "ache", "able", "agent", "alien"],
+              mid: ["cake", "rain", "game", "train", "bake", "name", "make", "mail", "snake", "plane"],
+              end: ["day", "play", "say", "may", "stay", "way", "tray", "spray"]
+            }
+          },
+          {
+            sym: "ē / iː / i", lbl: "long e (see)", main: "Vowel/long_e.mp4", mouth: "Vowel/vowel_e_long_mouth.mp4",
+            ex: {
+              start: ["eat", "eel", "eagle", "even", "east", "each", "equal", "evil"],
+              mid: ["feet", "seed", "leaf", "team", "bee", "deep", "green", "read", "dream", "peach"],
+              end: ["me", "see", "tree", "key", "she", "he", "free", "knee", "baby", "happy"]
+            }
+          },
+          {
+            sym: "ī / aɪ", lbl: "long i (bike)", main: "Vowel/long_i.mp4", mouth: "Vowel/vowel_i_long_mouth.mp4",
+            ex: {
+              start: ["ice", "idea", "iron", "island", "item", "ivy", "icon", "idle"],
+              mid: ["bike", "kite", "five", "time", "like", "ride", "light", "night", "smile", "white"],
+              end: ["my", "fly", "sky", "pie", "cry", "try", "dry", "tie"]
+            }
+          },
+          {
+            sym: "ō / oʊ / əʊ", lbl: "long o (go)", main: "Vowel/long_o.mp4", mouth: "Vowel/vowel_o_long_mouth.mp4",
+            ex: {
+              start: ["open", "oak", "oat", "oval", "only", "over", "ocean", "owner"],
+              mid: ["boat", "home", "nose", "road", "coat", "soap", "note", "bone", "stone", "phone"],
+              end: ["go", "no", "snow", "slow", "grow", "show", "toe", "hero"]
+            }
+          },
+          {
+            sym: "oo / ū / uː", lbl: "long oo / u (moon)", main: "Vowel/long_u.mp4", mouth: "Vowel/vowel_u_long_mouth.mp4",
+            ex: {
+              start: ["ooze", "oops"],
+              mid: ["moon", "food", "boot", "rule", "room", "pool", "spoon", "school", "fruit", "juice"],
+              end: ["zoo", "too", "blue", "shoe", "true", "glue", "flu", "canoe"]
+            }
+          },
+          {
+            sym: "yū / juː / ju", lbl: "long yu (use)", main: "Vowel/long_yu.mp4", mouth: "Vowel/vowel_y_u_long_mouth.mp4",
+            ex: {
+              start: ["use", "unit", "unicorn", "uniform", "union", "utility"],
+              mid: ["cute", "cube", "mule", "music", "huge", "tune", "human", "pupil"],
+              end: ["few", "view", "menu", "nephew", "review"]
+            }
+          }
         ],
         other: [
-          { sym: "ar / ɑːr / ɑː", lbl: "ar (car)", main: "Vowel/ar.mp4", mouth: "Vowel/ar_mouth.mp4" },
-          { sym: "aw / au / ɔː", lbl: "aw / au (saw)", main: "Vowel/aw.mp4", mouth: "Vowel/svs_au_mouth.mp4" },
-          { sym: "er / ir / ur / ɜːr", lbl: "er (her / bird)", main: "Vowel/er.mp4", mouth: "Vowel/er_mouth.mp4" },
-          { sym: "oi / oy / ɔɪ", lbl: "oi / oy (coin)", main: "Vowel/oi.mp4", mouth: "Vowel/oi_mouth.mp4" },
-          { sym: "or / ɔːr / ɔː", lbl: "or (fork)", main: "Vowel/or.mp4", mouth: "Vowel/or_mouth.mp4" },
-          { sym: "ou / ow / aʊ", lbl: "ou / ow (out)", main: "Vowel/ou.mp4", mouth: "Vowel/ou_ow_mouth.mp4" },
-          { sym: "ə", lbl: "schwa (about)", main: "Vowel/schwa.mp4", mouth: null }
+          {
+            sym: "ar / ɑːr / ɑː", lbl: "ar (car)", main: "Vowel/ar.mp4", mouth: "Vowel/ar_mouth.mp4",
+            ex: {
+              start: ["arm", "art", "arch", "army", "artist", "arcade"],
+              mid: ["park", "farm", "card", "dark", "barn", "shark", "start", "smart", "party", "garden"],
+              end: ["car", "star", "far", "jar", "bar", "tar", "guitar", "radar"]
+            }
+          },
+          {
+            sym: "aw / au / ɔː", lbl: "aw / au (saw)", main: "Vowel/aw.mp4", mouth: "Vowel/svs_au_mouth.mp4",
+            ex: {
+              start: ["all", "auto", "awful", "author", "autumn", "award"],
+              mid: ["sauce", "caught", "chalk", "hawk", "dawn", "yawn", "crawl", "launch", "faucet", "pause"],
+              end: ["saw", "draw", "law", "paw", "raw", "claw", "straw", "withdraw"]
+            }
+          },
+          {
+            sym: "er / ir / ur / ɜːr", lbl: "er (her / bird)", main: "Vowel/er.mp4", mouth: "Vowel/er_mouth.mp4",
+            ex: {
+              start: ["earth", "early", "earn", "urban", "urgent", "ermine"],
+              mid: ["bird", "turn", "girl", "nurse", "shirt", "skirt", "first", "burn", "turtle", "purple"],
+              end: ["her", "fur", "sir", "water", "butter", "teacher", "doctor", "sister"]
+            }
+          },
+          {
+            sym: "oi / oy / ɔɪ", lbl: "oi / oy (coin)", main: "Vowel/oi.mp4", mouth: "Vowel/oi_mouth.mp4",
+            ex: {
+              start: ["oil", "oink", "oyster", "ointment"],
+              mid: ["coin", "boil", "soil", "join", "point", "noise", "voice", "spoil", "choice", "poison"],
+              end: ["boy", "toy", "joy", "soy", "enjoy", "annoy", "deploy", "ahoy"]
+            }
+          },
+          {
+            sym: "or / ɔːr / ɔː", lbl: "or (fork)", main: "Vowel/or.mp4", mouth: "Vowel/or_mouth.mp4",
+            ex: {
+              start: ["or", "orange", "order", "orbit", "organ", "orchard"],
+              mid: ["fork", "corn", "horn", "short", "storm", "horse", "north", "sport", "morning", "torch"],
+              end: ["for", "door", "more", "store", "floor", "four", "roar", "explore"]
+            }
+          },
+          {
+            sym: "ou / ow / aʊ", lbl: "ou / ow (out)", main: "Vowel/ou.mp4", mouth: "Vowel/ou_ow_mouth.mp4",
+            ex: {
+              start: ["out", "owl", "our", "ounce", "outdoors", "outfit"],
+              mid: ["house", "cloud", "down", "town", "mouse", "mouth", "count", "shout", "brown", "flower"],
+              end: ["cow", "now", "how", "wow", "bow", "plow", "allow", "eyebrow"]
+            }
+          },
+          {
+            sym: "ə", lbl: "schwa (about)", main: "Vowel/schwa.mp4", mouth: null,
+            ex: {
+              start: ["about", "again", "away", "above", "around", "alone"],
+              mid: ["pencil", "banana", "lemon", "dragon", "camera", "family", "animal", "celebrate"],
+              end: ["sofa", "pizza", "panda", "zebra", "comma", "idea", "umbrella", "vanilla"]
+            }
+          }
         ],
         intro: [
           { sym: "VV", lbl: "vv intro", main: "Vowel/vv_intro.mp4", mouth: null },
@@ -166,31 +394,31 @@
 
       const C = {
         main: [
-          { sym: "b", lbl: "b (ball)", main: "consanent/b.mp4", mouth: "consanent/b_mouth.mp4" },
-          { sym: "ch / tch / tʃ", lbl: "ch (chip)", main: "consanent/ch.mp4", mouth: "consanent/ch_mouth.mp4" },
-          { sym: "d", lbl: "d (dog)", main: "consanent/d.mp4", mouth: "consanent/d_mouth.mp4" },
-          { sym: "f / ph", lbl: "f / ph (fish)", main: "consanent/f.mp4", mouth: "consanent/f_mouth.mp4" },
-          { sym: "g / ɡ", lbl: "g (go)", main: "consanent/g.mp4", mouth: "consanent/g_mouth.mp4" },
-          { sym: "h", lbl: "h (hat)", main: "consanent/h.mp4", mouth: "consanent/h_mouth.mp4" },
-          { sym: "j / dge / dʒ", lbl: "j / dge (jump)", main: "consanent/j.mp4", mouth: "consanent/j_mouth.mp4" },
-          { sym: "k / c / ck", lbl: "k / c / ck (kite)", main: "consanent/k.mp4", mouth: "consanent/k_mouth.mp4" },
-          { sym: "l", lbl: "l (lion)", main: "consanent/l.mp4", mouth: "consanent/l_mouth.mp4" },
-          { sym: "m", lbl: "m (map)", main: "consanent/m.mp4", mouth: "consanent/m_mouth.mp4" },
-          { sym: "n / kn", lbl: "n / kn (sun)", main: "consanent/n.mp4", mouth: "consanent/n_mouth.mp4" },
-          { sym: "ng / ŋ", lbl: "ng (ring)", main: "consanent/ng.mp4", mouth: "consanent/ng_mouth.mp4" },
-          { sym: "p", lbl: "p (pen)", main: "consanent/p.mp4", mouth: "consanent/p_mouth.mp4" },
-          { sym: "r / wr", lbl: "r / wr (red)", main: "consanent/r.mp4", mouth: "consanent/r_mouth.mp4" },
-          { sym: "s / c", lbl: "s / c (sun)", main: "consanent/s.mp4", mouth: "consanent/s_mouth.mp4" },
-          { sym: "sh / ʃ", lbl: "sh (ship)", main: "consanent/sh.mp4", mouth: "consanent/sh_mouth.mp4" },
-          { sym: "t", lbl: "t (top)", main: "consanent/t.mp4", mouth: "consanent/t_mouth.mp4" },
-          { sym: "th / ð", lbl: "voiced th (this)", main: "consanent/voiced_th.mp4", mouth: "consanent/th_voiced_mouth.mp4" },
-          { sym: "th / θ", lbl: "voiceless th (three)", main: "consanent/voiceless_th.mp4", mouth: "consanent/th_voiceless_mouth.mp4" },
-          { sym: "v", lbl: "v (van)", main: "consanent/v.mp4", mouth: "consanent/v_mouth.mp4" },
-          { sym: "w", lbl: "w (water)", main: "consanent/w.mp4", mouth: "consanent/w_mouth.mp4" },
-          { sym: "wh / hw", lbl: "wh (whale)", main: "consanent/wh.mp4", mouth: "consanent/wh_mouth.mp4" },
-          { sym: "y / j", lbl: "y (yes)", main: "consanent/y.mp4", mouth: "consanent/y_mouth.mp4" },
-          { sym: "z", lbl: "z (zebra)", main: "consanent/z.mp4", mouth: "consanent/z_mouth.mp4" },
-          { sym: "zh / ʒ", lbl: "zh (measure)", main: "consanent/zh.mp4", mouth: "consanent/zh_mouth.mp4" }
+          { sym: "b", lbl: "b (ball)", main: "consanent/b.mp4", mouth: "consanent/b_mouth.mp4", ex: { start: ["ball", "bag", "bus", "bear", "book", "boat"], mid: ["baby", "table", "rabbit", "bubble", "ribbon", "cabin"], end: ["web", "cab", "tub", "job", "crab", "bulb"] } },
+          { sym: "ch / tch / tʃ", lbl: "ch (chip)", main: "consanent/ch.mp4", mouth: "consanent/ch_mouth.mp4", ex: { start: ["chip", "chair", "chin", "cheese", "chicken", "cherry"], mid: ["teacher", "kitchen", "peach", "sandwich", "pitcher", "arch"], end: ["watch", "lunch", "match", "bench", "coach", "witch"] } },
+          { sym: "d", lbl: "d (dog)", main: "consanent/d.mp4", mouth: "consanent/d_mouth.mp4", ex: { start: ["dog", "desk", "day", "duck", "door", "drum"], mid: ["ladder", "panda", "candy", "window", "spider", "meadow"], end: ["bed", "red", "hand", "bird", "cloud", "sled"] } },
+          { sym: "f / ph", lbl: "f / ph (fish)", main: "consanent/f.mp4", mouth: "consanent/f_mouth.mp4", ex: { start: ["fish", "fan", "phone", "fox", "photo", "forest"], mid: ["coffee", "elephant", "sofa", "dolphin", "trophy", "muffin"], end: ["leaf", "off", "wolf", "graph", "calf", "stuff"] } },
+          { sym: "g / ɡ", lbl: "g (go)", main: "consanent/g.mp4", mouth: "consanent/g_mouth.mp4", ex: { start: ["go", "girl", "gift", "goat", "gate", "grape"], mid: ["tiger", "finger", "wiggle", "wagon", "dragon", "eagle"], end: ["dog", "bag", "big", "frog", "pig", "flag"] } },
+          { sym: "h", lbl: "h (hat)", main: "consanent/h.mp4", mouth: "consanent/h_mouth.mp4", ex: { start: ["hat", "home", "hand", "horse", "hill", "honey"], mid: ["behind", "behave", "ahead", "inhale", "unhappy", "ahoy"], end: [] } },
+          { sym: "j / dge / dʒ", lbl: "j / dge (jump)", main: "consanent/j.mp4", mouth: "consanent/j_mouth.mp4", ex: { start: ["jump", "jam", "juice", "jet", "jar", "jungle"], mid: ["magic", "pigeon", "jacket", "angel", "badge", "midget"], end: ["bridge", "edge", "judge", "fridge", "badge", "cage"] } },
+          { sym: "k / c / ck", lbl: "k / c / ck (kite)", main: "consanent/k.mp4", mouth: "consanent/k_mouth.mp4", ex: { start: ["kite", "cat", "key", "king", "cake", "camp"], mid: ["basket", "cookie", "chicken", "rocket", "packet", "locker"], end: ["duck", "book", "milk", "desk", "park", "sock"] } },
+          { sym: "l", lbl: "l (lion)", main: "consanent/l.mp4", mouth: "consanent/l_mouth.mp4", ex: { start: ["lion", "leaf", "lamp", "lemon", "lake", "log"], mid: ["yellow", "salad", "melon", "pillow", "tulip", "valley"], end: ["ball", "bell", "pool", "owl", "seal", "wheel"] } },
+          { sym: "m", lbl: "m (map)", main: "consanent/m.mp4", mouth: "consanent/m_mouth.mp4", ex: { start: ["map", "moon", "milk", "mouse", "monkey", "mint"], mid: ["lemon", "hammer", "camel", "camera", "summer", "tomato"], end: ["ham", "swim", "drum", "gum", "storm", "worm"] } },
+          { sym: "n / kn", lbl: "n / kn (sun)", main: "consanent/n.mp4", mouth: "consanent/n_mouth.mp4", ex: { start: ["net", "nose", "knee", "nest", "knife", "knock"], mid: ["banana", "sunny", "money", "tunnel", "dinner", "planet"], end: ["sun", "pen", "rain", "moon", "spoon", "train"] } },
+          { sym: "ng / ŋ", lbl: "ng (ring)", main: "consanent/ng.mp4", mouth: "consanent/ng_mouth.mp4", ex: { start: [], mid: ["finger", "hungry", "angry", "mango", "penguin", "jungle"], end: ["ring", "sing", "song", "king", "wing", "swing"] } },
+          { sym: "p", lbl: "p (pen)", main: "consanent/p.mp4", mouth: "consanent/p_mouth.mp4", ex: { start: ["pen", "pig", "park", "panda", "pear", "pot"], mid: ["apple", "happy", "paper", "puppy", "open", "carpet"], end: ["cup", "map", "top", "ship", "lamp", "soap"] } },
+          { sym: "r / wr", lbl: "r / wr (red)", main: "consanent/r.mp4", mouth: "consanent/r_mouth.mp4", ex: { start: ["red", "rain", "write", "rabbit", "rose", "wrist"], mid: ["carrot", "parrot", "very", "berry", "mirror", "pirate"], end: ["car", "star", "door", "bear", "deer", "tiger"] } },
+          { sym: "s / c", lbl: "s / c (sun)", main: "consanent/s.mp4", mouth: "consanent/s_mouth.mp4", ex: { start: ["sun", "sit", "city", "sock", "circle", "cent"], mid: ["pencil", "basket", "lesson", "sister", "bicycle", "concert"], end: ["bus", "cupcake", "grass", "glass", "dress", "mouse"] } },
+          { sym: "sh / ʃ", lbl: "sh (ship)", main: "consanent/sh.mp4", mouth: "consanent/sh_mouth.mp4", ex: { start: ["ship", "shoe", "shop", "shell", "shark", "sheep"], mid: ["dishes", "pushing", "ocean", "cushion", "station", "mushroom"], end: ["fish", "wash", "brush", "dish", "trash", "flash"] } },
+          { sym: "t", lbl: "t (top)", main: "consanent/t.mp4", mouth: "consanent/t_mouth.mp4", ex: { start: ["top", "ten", "tree", "tiger", "tent", "train"], mid: ["water", "butter", "kitten", "letter", "hotel", "guitar"], end: ["cat", "hat", "boat", "coat", "goat", "plant"] } },
+          { sym: "th / ð", lbl: "voiced th (this)", main: "consanent/voiced_th.mp4", mouth: "consanent/th_voiced_mouth.mp4", ex: { start: ["this", "that", "they", "them", "there", "these"], mid: ["mother", "father", "brother", "weather", "feather", "gather"], end: ["smooth", "bathe", "breathe", "clothe", "soothe"] } },
+          { sym: "th / θ", lbl: "voiceless th (three)", main: "consanent/voiceless_th.mp4", mouth: "consanent/th_voiceless_mouth.mp4", ex: { start: ["three", "think", "thumb", "thorn", "thirsty", "theater"], mid: ["birthday", "nothing", "healthy", "author", "method", "panther"], end: ["bath", "math", "tooth", "mouth", "path", "earth"] } },
+          { sym: "v", lbl: "v (van)", main: "consanent/v.mp4", mouth: "consanent/v_mouth.mp4", ex: { start: ["van", "vest", "vase", "violin", "vet", "village"], mid: ["seven", "river", "movie", "oven", "ever", "clever"], end: ["five", "love", "cave", "wave", "glove", "sleeve"] } },
+          { sym: "w", lbl: "w (water)", main: "consanent/w.mp4", mouth: "consanent/w_mouth.mp4", ex: { start: ["water", "web", "wind", "wolf", "window", "wagon"], mid: ["awake", "sandwich", "kiwi", "reward", "away", "twilight"], end: [] } },
+          { sym: "wh / hw", lbl: "wh (whale)", main: "consanent/wh.mp4", mouth: "consanent/wh_mouth.mp4", ex: { start: ["whale", "white", "wheel", "what", "when", "where"], mid: ["somewhere", "nowhere", "anywhere", "meanwhile"], end: [] } },
+          { sym: "y / j", lbl: "y (yes)", main: "consanent/y.mp4", mouth: "consanent/y_mouth.mp4", ex: { start: ["yes", "yellow", "yo-yo", "yard", "yarn", "yogurt"], mid: ["kayak", "canyon", "beyond", "coyote", "lanyard"], end: [] } },
+          { sym: "z", lbl: "z (zebra)", main: "consanent/z.mp4", mouth: "consanent/z_mouth.mp4", ex: { start: ["zebra", "zoo", "zip", "zero", "zone", "zucchini"], mid: ["puzzle", "pizza", "lizard", "wizard", "dozen", "breeze"], end: ["buzz", "jazz", "nose", "cheese", "prize", "sneeze"] } },
+          { sym: "zh / ʒ", lbl: "zh (measure)", main: "consanent/zh.mp4", mouth: "consanent/zh_mouth.mp4", ex: { start: [], mid: ["measure", "treasure", "vision", "pleasure", "leisure", "television"], end: ["garage", "beige", "massage", "mirage", "rouge"] } }
         ],
         intro: [
           { sym: "CC", lbl: "cc intro", main: "consanent/cc_intro.mp4", mouth: null },
@@ -210,7 +438,42 @@
       const bMouth = document.getElementById("bMouth");
       const fPath = document.getElementById("fPath");
       const errBox = document.getElementById("errBox");
+      const wStart = document.getElementById("wStart");
+      const wMid = document.getElementById("wMid");
+      const wEnd = document.getElementById("wEnd");
+      const colLeft = document.getElementById("colLeft");
+      const colRight = document.getElementById("colRight");
+      const modalBody = document.getElementById("modalBody");
       let cur = null;
+
+      function fillWords(el, list) {
+        el.innerHTML = "";
+        if (!list || list.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "word-empty";
+          empty.textContent = "—";
+          el.appendChild(empty);
+          return;
+        }
+        list.forEach(w => {
+          const wordText = w.trim();
+          const item = document.createElement("div");
+          item.className = "word-item";
+          item.textContent = wordText;
+          item.style.cursor = "pointer";
+          item.title = "点击朗读";
+          item.addEventListener("click", () => {
+            if ("speechSynthesis" in window) {
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(wordText);
+              u.lang = "en-US";
+              u.rate = 0.9;
+              window.speechSynthesis.speak(u);
+            }
+          });
+          el.appendChild(item);
+        });
+      }
 
       function fill(id, arr) {
         const el = document.getElementById(id);
@@ -242,6 +505,20 @@
         cur = item;
         mTitle.textContent = item.sym + " — " + item.lbl;
         bMouth.style.display = item.mouth ? "inline-block" : "none";
+
+        if (item.ex) {
+          colLeft.style.display = "flex";
+          colRight.style.display = "flex";
+          modalBody.style.gridTemplateColumns = "";
+          fillWords(wStart, item.ex.start);
+          fillWords(wMid, item.ex.mid);
+          fillWords(wEnd, item.ex.end);
+        } else {
+          colLeft.style.display = "none";
+          colRight.style.display = "none";
+          modalBody.style.gridTemplateColumns = "1fr";
+        }
+
         mask.classList.add("show");
         playType("main");
       }
@@ -272,6 +549,7 @@
       bMouth.addEventListener("click", () => playType("mouth"));
       document.getElementById("xBtn").addEventListener("click", closeBox);
       mask.addEventListener("click", e => { if (e.target === mask) closeBox(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape" && mask.classList.contains("show")) closeBox(); });
       vid.addEventListener("error", () => { if (vid.getAttribute("src")) errBox.style.display = "block"; });
 
       fill("gVShort", V.short);
@@ -281,7 +559,7 @@
       fill("gCMain", C.main);
       fill("gCIntro", C.intro);
 
-      document.getElementById("statusSub").textContent = "已加载完成：点击卡片播放视频（支持切换讲解 / 口型）";
+      document.getElementById("statusSub").textContent = "已加载完成：点击卡片播放视频（支持切换讲解 / 口型，点击例词自动朗读）";
     })();
   </script>
 </body>
